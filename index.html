@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام إدارة المطبعة - PrintFlow DZ</title>
+<style>
+  :root {
+    --primary: #1e40af;
+    --primary-light: #3b82f6;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --success: #16a34a;
+    --warning: #d97706;
+    --danger: #dc2626;
+    --info: #0284c7;
+  }
+  * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); }
+  
+  /* الهيدر والتنقل */
+  header {
+    background: var(--primary);
+    color: white;
+    padding: 15px 25px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  }
+  header h1 { margin: 0; font-size: 1.35rem; }
+  nav { display: flex; gap: 8px; flex-wrap: wrap; }
+  nav button {
+    background: rgba(255,255,255,0.15);
+    border: none;
+    color: white;
+    padding: 9px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: 0.2s;
+  }
+  nav button.active, nav button:hover { background: white; color: var(--primary); }
+
+  .container { max-width: 1300px; margin: 20px auto; padding: 0 15px; }
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* البطاقات والإحصائيات */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-bottom: 20px;
+  }
+  .stat-card {
+    background: var(--card);
+    padding: 18px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .stat-card span { color: var(--muted); font-size: 0.9rem; display: block; }
+  .stat-card strong { font-size: 1.5rem; margin-top: 6px; display: block; }
+
+  .card {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 20px;
+    border: 1px solid var(--border);
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .card-header h2 { margin: 0; font-size: 1.15rem; }
+
+  /* الأزرار والمدخلات */
+  .btn {
+    padding: 9px 15px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.9rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-primary { background: var(--primary); color: white; }
+  .btn-success { background: var(--success); color: white; }
+  .btn-warning { background: var(--warning); color: white; }
+  .btn-danger { background: var(--danger); color: white; }
+  .btn-outline { background: white; border: 1px solid var(--border); color: var(--text); }
+  .btn-sm { padding: 5px 10px; font-size: 0.82rem; }
+
+  input, select, textarea {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.95rem;
+    background: #fff;
+  }
+  label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 0.88rem; color: #334155; }
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 14px;
+  }
+
+  /* الجداول */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+  th, td { padding: 12px 10px; text-align: right; border-bottom: 1px solid var(--border); }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; }
+  tr:hover { background: #f8fafc; }
+
+  /* الشارات */
+  .badge {
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    display: inline-block;
+  }
+  .b-wait { background: #fef3c7; color: #92400e; }
+  .b-print { background: #dbeafe; color: #1e40af; }
+  .b-done { background: #dcfce7; color: #166534; }
+  .b-late { background: #fee2e2; color: #991b1b; }
+  .b-ok { background: #dcfce7; color: #166534; }
+  .b-no { background: #f1f5f9; color: #475569; }
+
+  /* لوحة الورشة */
+  .board-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+    gap: 15px;
+  }
+  .board-col {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    min-height: 350px;
+  }
+  .board-col h3 { margin: 0 0 12px; font-size: 1rem; padding-bottom: 8px; border-bottom: 2px solid var(--border); }
+  .ticket {
+    background: white;
+    border: 1px solid var(--border);
+    border-right: 4px solid var(--primary);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 10px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+  }
+  .ticket.late { border-right-color: var(--danger); background: #fff5f5; }
+  .ticket.done { border-right-color: var(--success); }
+
+  /* النوافذ المنبثقة */
+  .modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 15px;
+  }
+  .modal.open { display: flex; }
+  .modal-box {
+    background: white;
+    border-radius: 12px;
+    max-width: 750px;
+    width: 100%;
+    max-height: 92vh;
+    overflow-y: auto;
+    padding: 22px;
+  }
+
+  .price-box {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 10px;
+    padding: 14px;
+    margin-top: 15px;
+    display: flex;
+    justify-content: space-around;
+    flex-wrap: wrap;
+    gap: 10px;
+    text-align: center;
+  }
+  .price-box div span { font-size: 0.85rem; color: var(--muted); display: block; }
+  .price-box div strong { font-size: 1.25rem; color: var(--primary); }
+
+  /* الطباعة */
+  @media print {
+    body * { visibility: hidden; }
+    #printArea, #printArea * { visibility: visible; }
+    #printArea { position: fixed; inset: 0; background: white; padding: 30px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🖨️ نظام تسيير المطبعة (PrintFlow)</h1>
+  <nav>
+    <button class="active" onclick="showTab('orders', this)">📋 الطلبيات</button>
+    <button onclick="showTab('workshop', this)">🏭 متابعة الورشة</button>
+    <button onclick="showTab('products', this)">🏷️ المنتجات والأسعار</button>
+    <button onclick="showTab('settings', this)">⚙️ الإعدادات والنسخ</button>
+  </nav>
+</header>
+
+<div class="container">
+
+  <!-- الإحصائيات السريعة -->
+  <div class="stats-grid" id="statsGrid"></div>
+
+  <!-- 1. قسم الطلبيات -->
+  <div id="orders" class="section active">
+    <div class="card">
+      <div class="card-header">
+        <h2>قائمة الطلبيات</h2>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input type="text" id="searchOrder" placeholder="🔍 بحث باسم الزبون أو الخدمة..." style="width:230px;" oninput="renderOrders()">
+          <select id="filterStatus" style="width:160px;" onchange="renderOrders()">
+            <option value="all">كل الحالات</option>
+            <option value="wait">في الانتظار</option>
+            <option value="print">قيد الطباعة</option>
+            <option value="done">واجدة للتسليم</option>
+            <option value="late">متأخرة</option>
+          </select>
+          <button class="btn btn-primary" onclick="openOrderModal()">+ طلبية جديدة</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>الزبون</th>
+              <th>الخدمة والمواصفات</th>
+              <th>الكمية</th>
+              <th>الإجمالي</th>
+              <th>الباقي</th>
+              <th>بون أ تيري (BAT)</th>
+              <th>التسليم</th>
+              <th>الحالة</th>
+              <th>إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="ordersTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. قسم متابعة الورشة -->
+  <div id="workshop" class="section">
+    <div class="card">
+      <div class="card-header">
+        <h2>🏭 لوحة متابعة الورشة (المصممين والطباعة)</h2>
+        <span style="color:var(--muted); font-size:0.9rem;">* لا يمكن نقل أي طلبية لقيد الطباعة بدون موافقة الزبون على BAT بالاسم</span>
+      </div>
+      <div class="board-grid" id="workshopBoard"></div>
+    </div>
+  </div>
+
+  <!-- 3. قسم المنتجات والأسعار -->
+  <div id="products" class="section">
+    <div class="card">
+      <div class="card-header">
+        <h2>🏷️ قائمة المنتجات وطرق التسعير</h2>
+        <button class="btn btn-primary" onclick="openProductModal()">+ إضافة خدمة / منتج</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>اسم الخدمة</th>
+              <th>طريقة الحساب</th>
+              <th>تفاصيل التسعير</th>
+              <th>سعر الوجهين إضافي</th>
+              <th>إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="productsTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. قسم الإعدادات -->
+  <div id="settings" class="section">
+    <div class="card">
+      <div class="card-header"><h2>⚙️ إعدادات المطبعة والنسخ الاحتياطي</h2></div>
+      <div class="form-grid">
+        <div>
+          <label>اسم المطبعة (يظهر في الدوفي/الوصل)</label>
+          <input type="text" id="setShopName">
+        </div>
+        <div>
+          <label>رقم الهاتف والعنوان</label>
+          <input type="text" id="setShopInfo">
+        </div>
+        <div>
+          <label>العملة</label>
+          <input type="text" id="setCurrency">
+        </div>
+      </div>
+      <div style="margin-top:15px; display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="saveSettings()">💾 حفظ الإعدادات</button>
+        <button class="btn btn-outline" onclick="exportData()">⬇️ تصدير نسخة احتياطية (JSON)</button>
+        <button class="btn btn-outline" onclick="document.getElementById('importFile').click()">⬆️ استيراد نسخة</button>
+        <input type="file" id="importFile" hidden accept=".json" onchange="importData(event)">
+        <button class="btn btn-warning" onclick="resetDemoData()">🔄 استعادة البيانات التجريبية</button>
+        <button class="btn btn-danger" onclick="clearAllData()">🗑️ مسح جميع البيانات</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- نافذة إضافة / تعديل طلبية -->
+<div class="modal" id="orderModal">
+  <div class="modal-box">
+    <div class="card-header">
+      <h2 id="orderModalTitle">طلبية جديدة</h2>
+      <button class="btn btn-outline btn-sm" onclick="closeModal('orderModal')">✕ إغلاق</button>
+    </div>
+    <input type="hidden" id="ordId">
+    <div class="form-grid">
+      <div>
+        <label>اسم الزبون *</label>
+        <input type="text" id="ordClient" placeholder="مثال: شركة النور / محمد">
+      </div>
+      <div>
+        <label>هاتف الزبون</label>
+        <input type="text" id="ordPhone" placeholder="0550 00 00 00">
+      </div>
+      <div>
+        <label>المنتج / الخدمة *</label>
+        <select id="ordProduct" onchange="onProductChange(); calcPrice();"></select>
+      </div>
+      <div>
+        <label>الكمية *</label>
+        <input type="number" id="ordQty" value="100" min="1" oninput="calcPrice()">
+      </div>
+      <div id="dimFields" style="display:none; grid-column: span 2; gap:10px; grid-template-columns: 1fr 1fr;">
+        <div>
+          <label>العرض بالمتر (m)</label>
+          <input type="number" id="ordWidth" value="1" step="0.01" min="0.01" oninput="calcPrice()">
+        </div>
+        <div>
+          <label>الطول بالمتر (m)</label>
+          <input type="number" id="ordHeight" value="1" step="0.01" min="0.01" oninput="calcPrice()">
+        </div>
+      </div>
+      <div>
+        <label>الطباعة (وجه / وجهين)</label>
+        <select id="ordSides" onchange="calcPrice()">
+          <option value="recto">وجه واحد (Recto)</option>
+          <option value="recto_verso">وجهين (Recto-Verso)</option>
+        </select>
+      </div>
+      <div>
+        <label>التشطيب (Finition)</label>
+        <input type="text" id="ordFinition" placeholder="مثال: سلوفان مات، قص، تجميع...">
+      </div>
+      <div>
+        <label>تكلفة التشطيب الإضافية</label>
+        <input type="number" id="ordFinitionCost" value="0" min="0" oninput="calcPrice()">
+      </div>
+      <div>
+        <label>تخفيض (Remise)</label>
+        <input type="number" id="ordDiscount" value="0" min="0" oninput="calcPrice()">
+      </div>
+      <div>
+        <label>التسبيق المدفوع (Avance)</label>
+        <input type="number" id="ordAdvance" value="0" min="0" oninput="calcPrice()">
+      </div>
+      <div>
+        <label>موعد التسليم المتوقع *</label>
+        <input type="date" id="ordDueDate">
+      </div>
+      <div>
+        <label>حالة الطلبية</label>
+        <select id="ordStatus">
+          <option value="wait">في الانتظار</option>
+          <option value="print">قيد الطباعة</option>
+          <option value="done">واجدة للتسليم</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- قسم بون أ تيري BAT -->
+    <div style="margin-top:15px; padding:12px; background:#f8fafc; border:1px solid var(--border); border-radius:8px;">
+      <label style="color:var(--primary); margin-bottom:8px;">🛡️ إذن الطبع (بون أ تيري - BAT)</label>
+      <div class="form-grid">
+        <div>
+          <label style="font-weight:normal; display:flex; align-items:center; gap:8px;">
+            <input type="checkbox" id="ordBatSent" style="width:auto;"> تم إرسال البون أ تيري للزبون
+          </label>
+        </div>
+        <div>
+          <label style="font-weight:normal; display:flex; align-items:center; gap:8px;">
+            <input type="checkbox" id="ordBatApproved" style="width:auto;"> تم تأكيد الموافقة على الطباعة
+          </label>
+        </div>
+        <div>
+          <label>اسم الشخص الموافق (إلزامي للطباعة)</label>
+          <input type="text" id="ordBatName" placeholder="اكتب اسم الزبون أو المسؤول الموافق">
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:12px;">
+      <label>ملاحظات إضافية للورشة</label>
+      <textarea id="ordNotes" rows="2" placeholder="أي تفاصيل حول الألوان أو الورق..."></textarea>
+    </div>
+
+    <!-- ملخص الحساب التلقائي -->
+    <div class="price-box">
+      <div><span>السعر الإجمالي</span><strong id="showTotal">0 DA</strong></div>
+      <div><span>التسبيق</span><strong id="showAdvance" style="color:var(--success);">0 DA</strong></div>
+      <div><span>الباقي للدفع</span><strong id="showRest" style="color:var(--danger);">0 DA</strong></div>
+    </div>
+
+    <div style="margin-top:15px; display:flex; justify-content:flex-end; gap:10px;">
+      <button class="btn btn-outline" onclick="closeModal('orderModal')">إلغاء</button>
+      <button class="btn btn-primary" onclick="saveOrder()">💾 حفظ الطلبية</button>
+    </div>
+  </div>
+</div>
+
+<!-- نافذة إضافة / تعديل منتج -->
+<div class="modal" id="productModal">
+  <div class="modal-box" style="max-width:550px;">
+    <div class="card-header">
+      <h2>إضافة / تعديل خدمة طباعة</h2>
+      <button class="btn btn-outline btn-sm" onclick="closeModal('productModal')">✕</button>
+    </div>
+    <input type="hidden" id="prodId">
+    <div style="display:grid; gap:12px;">
+      <div>
+        <label>اسم الخدمة / المنتج *</label>
+        <input type="text" id="prodName" placeholder="مثال: كروت زيارة / باش إعلاني / فلاير A5">
+      </div>
+      <div>
+        <label>طريقة التسعير *</label>
+        <select id="prodType" onchange="toggleProdFields()">
+          <option value="tiers">شرائح الكمية (Tirage / Paliers)</option>
+          <option value="sqm">بالمتر المربع (m²)</option>
+          <option value="unit">بالوحدة / بالقطعة (Unité)</option>
+        </select>
+      </div>
+
+      <div id="fieldTiers">
+        <label>شرائح الكمية والسعر الإجمالي لكل شريحة (الكمية:السعر مفصولة بفاصلة)</label>
+        <input type="text" id="prodTiers" placeholder="مثال: 100:1500, 250:3000, 500:5000, 1000:8500">
+        <small style="color:var(--muted);">يختار النظام الشريحة المناسبة تلقائياً حسب الكمية المطلوبة.</small>
+      </div>
+
+      <div id="fieldSqm" style="display:none;">
+        <label>سعر المتر المربع الواحد (m²)</label>
+        <input type="number" id="prodSqmPrice" value="1200">
+      </div>
+
+      <div id="fieldUnit" style="display:none;">
+        <label>سعر القطعة الواحدة</label>
+        <input type="number" id="prodUnitPrice" value="100">
+      </div>
+
+      <div>
+        <label>نسبة الزيادة للوجهين Recto-Verso (%)</label>
+        <input type="number" id="prodVersoPct" value="50" min="0" max="200">
+      </div>
+    </div>
+    <div style="margin-top:15px; display:flex; justify-content:flex-end; gap:10px;">
+      <button class="btn btn-outline" onclick="closeModal('productModal')">إلغاء</button>
+      <button class="btn btn-primary" onclick="saveProduct()">💾 حفظ الخدمة</button>
+    </div>
+  </div>
+</div>
+
+<!-- منطقة الطباعة للدوفي / الوصل -->
+<div id="printArea" style="display:none;"></div>
+
+<script>
+// البيانات الافتراضية (Seed Data)
+const defaultSettings = {
+  shopName: "مطبعة الإبداع للطباعة والإشهار",
+  shopInfo: "الهاتف: 0555 12 34 56 | الجزائر",
+  currency: "DA"
+};
+
+const defaultProducts = [
+  { id: 1, name: "كروت زيارة (Cartes de visite 350g)", type: "tiers", tiers: "100:1500, 250:3000, 500:5000, 1000:8500", sqmPrice: 0, unitPrice: 0, versoPct: 40 },
+  { id: 2, name: "فلاير A5 (Flyers 135g)", type: "tiers", tiers: "500:6500, 1000:11000, 2500:24000, 5000:42000", sqmPrice: 0, unitPrice: 0, versoPct: 35 },
+  { id: 3, name: "باش إعلاني (Bâche HD)", type: "sqm", tiers: "", sqmPrice: 1200, unitPrice: 0, versoPct: 0 },
+  { id: 4, name: "فينييل لاصق (Autocollant Vinyle)", type: "sqm", tiers: "", sqmPrice: 1500, unitPrice: 0, versoPct: 0 },
+  { id: 5, name: "دفاتر فواتير / وصولات (Carnets NCR)", type: "unit", tiers: "", sqmPrice: 0, unitPrice: 450, versoPct: 20 }
+];
+
+function getToday(offset = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + offset);
+  return d.toISOString().split('T')[0];
+}
+
+const defaultOrders = [
+  {
+    id: 101, client: "صيدلية الأمل", phone: "0661 22 33 44", productId: 1, qty: 500,
+    width: 1, height: 1, sides: "recto_verso", finition: "سلوفان مات", finitionCost: 1000,
+    discount: 0, total: 8000, advance: 4000, dueDate: getToday(2), status: "print",
+    batSent: true, batApproved: true, batName: "د. سليم", notes: "قص زوايا دائرية"
+  },
+  {
+    id: 102, client: "مطعم البهجة", phone: "0770 88 99 00", productId: 3, qty: 2,
+    width: 3, height: 1.5, sides: "recto", finition: "حلقات تثبيت (Œillets)", finitionCost: 500,
+    discount: 300, total: 11000, advance: 5000, dueDate: getToday(-1), status: "wait",
+    batSent: true, batApproved: false, batName: "", notes: "في انتظار تأكيد رقم الهاتف على الباش"
+  },
+  {
+    id: 103, client: "مؤسسة البناء الحديث", phone: "0550 44 55 66", productId: 5, qty: 20,
+    width: 1, height: 1, sides: "recto", finition: "ترقيم تسلسلي + غلاف", finitionCost: 1000,
+    discount: 0, total: 10000, advance: 10000, dueDate: getToday(0), status: "done",
+    batSent: true, batApproved: true, batName: "أمين (المسير)", notes: "تم الدفع بالكامل"
+  }
+];
+
+let settings = JSON.parse(localStorage.getItem('pf_settings')) || defaultSettings;
+let products = JSON.parse(localStorage.getItem('pf_products')) || defaultProducts;
+let orders = JSON.parse(localStorage.getItem('pf_orders')) || defaultOrders;
+
+function saveAll() {
+  localStorage.setItem('pf_settings', JSON.stringify(settings));
+  localStorage.setItem('pf_products', JSON.stringify(products));
+  localStorage.setItem('pf_orders', JSON.stringify(orders));
+  renderAll();
+}
+
+function money(val) {
+  return Number(val || 0).toLocaleString('fr-DZ') + ' ' + settings.currency;
+}
+
+function isLate(order) {
+  if (order.status === 'done') return false;
+  return order.dueDate < getToday(0);
+}
+
+// التنقل بين التبويبات
+function showTab(tabId, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
+  btn.classList.add('active');
+}
+
+// حساب السعر التلقائي
+function calculateOrderPrice(prod, qty, width, height, sides, finitionCost, discount) {
+  if (!prod) return 0;
+  let base = 0;
+  qty = Number(qty) || 1;
+
+  if (prod.type === 'tiers') {
+    const pairs = (prod.tiers || '').split(',').map(p => {
+      const [q, pr] = p.split(':').map(x => Number(x.trim()));
+      return { q, pr };
+    }).filter(x => x.q && x.pr).sort((a, b) => a.q - b.q);
+
+    if (pairs.length > 0) {
+      let matched = pairs[0];
+      for (let p of pairs) {
+        if (qty >= p.q) matched = p;
+      }
+      const unitRate = matched.pr / matched.q;
+      base = Math.round(unitRate * qty);
+    }
+  } else if (prod.type === 'sqm') {
+    const area = (Number(width) || 1) * (Number(height) || 1);
+    base = Math.round(area * qty * Number(prod.sqmPrice || 0));
+  } else if (prod.type === 'unit') {
+    base = Math.round(qty * Number(prod.unitPrice || 0));
+  }
+
+  if (sides === 'recto_verso' && prod.versoPct > 0) {
+    base += Math.round(base * (Number(prod.versoPct) / 100));
+  }
+
+  const finalTotal = Math.max(0, base + Number(finitionCost || 0) - Number(discount || 0));
+  return finalTotal;
+}
+
+// تحديث واجهة الحساب في النافذة
+function onProductChange() {
+  const prodId = Number(document.getElementById('ordProduct').value);
+  const prod = products.find(p => p.id === prodId);
+  document.getElementById('dimFields').style.display = (prod && prod.type === 'sqm') ? 'grid' : 'none';
+}
+
+function calcPrice() {
+  const prodId = Number(document.getElementById('ordProduct').value);
+  const prod = products.find(p => p.id === prodId);
+  const qty = document.getElementById('ordQty').value;
+  const w = document.getElementById('ordWidth').value;
+  const h = document.getElementById('ordHeight').value;
+  const sides = document.getElementById('ordSides').value;
+  const finCost = document.getElementById('ordFinitionCost').value;
+  const disc = document.getElementById('ordDiscount').value;
+  const adv = Number(document.getElementById('ordAdvance').value || 0);
+
+  const total = calculateOrderPrice(prod, qty, w, h, sides, finCost, disc);
+  const rest = Math.max(0, total - adv);
+
+  document.getElementById('showTotal').innerText = money(total);
+  document.getElementById('showAdvance').innerText = money(adv);
+  document.getElementById('showRest').innerText = money(rest);
+  return total;
+}
+
+// عرض الإحصائيات
+function renderStats() {
+  const totalOrders = orders.length;
+  const inPrint = orders.filter(o => o.status === 'print').length;
+  const lateCount = orders.filter(o => isLate(o)).length;
+  const totalRest = orders.reduce((sum, o) => sum + Math.max(0, o.total - o.advance), 0);
+
+  document.getElementById('statsGrid').innerHTML = `
+    <div class="stat-card"><span>إجمالي الطلبيات</span><strong>${totalOrders}</strong></div>
+    <div class="stat-card"><span>قيد الطباعة حالياً</span><strong style="color:var(--primary);">${inPrint}</strong></div>
+    <div class="stat-card"><span>طلبيات متأخرة</span><strong style="color:var(--danger);">${lateCount}</strong></div>
+    <div class="stat-card"><span>مجموع الباقي عند الزبائن</span><strong style="color:var(--warning);">${money(totalRest)}</strong></div>
+  `;
+}
+
+// عرض جدول الطلبيات
+function renderOrders() {
+  const q = document.getElementById('searchOrder').value.toLowerCase();
+  const f = document.getElementById('filterStatus').value;
+  const tbody = document.getElementById('ordersTable');
+  tbody.innerHTML = '';
+
+  orders.filter(o => {
+    const prod = products.find(p => p.id === o.productId);
+    const prodName = prod ? prod.name : '';
+    const matchText = o.client.toLowerCase().includes(q) || prodName.toLowerCase().includes(q) || String(o.id).includes(q);
+    if (!matchText) return false;
+    if (f === 'late') return isLate(o);
+    if (f !== 'all') return o.status === f;
+    return true;
+  }).forEach(o => {
+    const prod = products.find(p => p.id === o.productId);
+    const rest = Math.max(0, o.total - o.advance);
+    const late = isLate(o);
+
+    let statusBadge = `<span class="badge b-wait">في الانتظار</span>`;
+    if (o.status === 'print') statusBadge = `<span class="badge b-print">قيد الطباعة</span>`;
+    if (o.status === 'done') statusBadge = `<span class="badge b-done">واجدة</span>`;
+    if (late) statusBadge += ` <span class="badge b-late">متأخرة!</span>`;
+
+    const batBadge = (o.batSent && o.batApproved && o.batName.trim())
+      ? `<span class="badge b-ok">✓ موافق (${o.batName})</span>`
+      : `<span class="badge b-no">⏳ بدون موافقة</span>`;
+
+    const dims = (prod && prod.type === 'sqm') ? ` (${o.width}m × ${o.height}m)` : '';
+
+    tbody.innerHTML += `
+      <tr>
+        <td><strong>#${o.id}</strong></td>
+        <td><strong>${o.client}</strong><br><small style="color:var(--muted);">${o.phone || ''}</small></td>
+        <td>${prod ? prod.name : 'خدمة محذوفة'}${dims}<br><small style="color:var(--muted);">${o.sides === 'recto_verso' ? 'وجهين' : 'وجه واحد'} ${o.finition ? '• ' + o.finition : ''}</small></td>
+        <td>${o.qty}</td>
+        <td><strong>${money(o.total)}</strong></td>
+        <td style="color:${rest > 0 ? 'var(--danger)' : 'var(--success)'}; font-weight:700;">${money(rest)}</td>
+        <td>${batBadge}</td>
+        <td>${o.dueDate}</td>
+        <td>${statusBadge}</td>
+        <td style="white-space:nowrap;">
+          <button class="btn btn-outline btn-sm" onclick="editOrder(${o.id})" title="تعديل">✏️</button>
+          <button class="btn btn-outline btn-sm" onclick="printDevis(${o.id})" title="طباعة دوفي/وصل">🖨️</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteOrder(${o.id})" title="حذف">🗑️</button>
+        </td>
+      </tr>
+    `;
+  });
+}
+
+// عرض لوحة الورشة
+function renderWorkshop() {
+  const cols = [
+    { key: 'wait', title: '🕒 في الانتظار / التصميم', items: orders.filter(o => o.status === 'wait' && !isLate(o)) },
+    { key: 'print', title: '🖨️ قيد الطباعة والتشطيب', items: orders.filter(o => o.status === 'print') },
+    { key: 'late', title: '🚨 متأخرة عن الموعد', items: orders.filter(o => isLate(o)) },
+    { key: 'done', title: '✅ واجدة للتسليم', items: orders.filter(o => o.status === 'done') }
+  ];
+
+  const board = document.getElementById('workshopBoard');
+  board.innerHTML = '';
+
+  cols.forEach(col => {
+    let cardsHtml = col.items.map(o => {
+      const prod = products.find(p => p.id === o.productId);
+      const late = isLate(o);
+      const batOk = o.batSent && o.batApproved && o.batName.trim();
+      return `
+        <div class="ticket ${late ? 'late' : ''} ${o.status === 'done' ? 'done' : ''}">
+          <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+            <strong>#${o.id} - ${o.client}</strong>
+            <small>${o.dueDate}</small>
+          </div>
+          <div style="font-size:0.88rem; color:#334155; margin-bottom:6px;">
+            ${prod ? prod.name : ''} × <strong>${o.qty}</strong>
+            ${o.finition ? `<br>التشطيب: ${o.finition}` : ''}
+          </div>
+          <div style="margin-bottom:8px;">
+            ${batOk ? `<span class="badge b-ok">BAT: ${o.batName}</span>` : `<span class="badge b-late">⚠️ ينتظر موافقة BAT</span>`}
+          </div>
+          <div style="display:flex; gap:5px; flex-wrap:wrap;">
+            ${o.status !== 'print' && o.status !== 'done' ? `<button class="btn btn-primary btn-sm" onclick="changeStatus(${o.id}, 'print')">بدء الطباعة ▶</button>` : ''}
+            ${o.status === 'print' ? `<button class="btn btn-success btn-sm" onclick="changeStatus(${o.id}, 'done')">تأكيد الجاهزية ✓</button>` : ''}
+            <button class="btn btn-outline btn-sm" onclick="editOrder(${o.id})">تفاصيل</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    board.innerHTML += `
+      <div class="board-col">
+        <h3>${col.title} (${col.items.length})</h3>
+        ${cardsHtml || '<p style="color:var(--muted); text-align:center; font-size:0.85rem;">لا توجد طلبيات</p>'}
+      </div>
+    `;
+  });
+}
+
+// تغيير الحالة مع قفل الأمان (BAT)
+function changeStatus(id, newStatus) {
+  const o = orders.find(x => x.id === id);
+  if (!o) return;
+  if (newStatus === 'print') {
+    if (!o.batSent || !o.batApproved || !o.batName.trim()) {
+      alert("⛔ تنبيه أمان: لا يمكن نقل الطلبية إلى (قيد الطباعة) قبل إرسال البون أ تيري (BAT) وتسجيل موافقة الزبون بالاسم!");
+      editOrder(id);
+      return;
+    }
+  }
+  o.status = newStatus;
+  saveAll();
+}
+
+// عرض المنتجات
+function renderProducts() {
+  const tbody = document.getElementById('productsTable');
+  tbody.innerHTML = '';
+  products.forEach(p => {
+    let typeLabel = 'بالوحدة';
+    let detail = `${money(p.unitPrice)} / للوحدة`;
+    if (p.type === 'tiers') { typeLabel = 'شرائح الكمية'; detail = p.tiers; }
+    if (p.type === 'sqm') { typeLabel = 'بالمتر المربع (m²)'; detail = `${money(p.sqmPrice)} / m²`; }
+
+    tbody.innerHTML += `
+      <tr>
+        <td><strong>${p.name}</strong></td>
+        <td><span class="badge b-print">${typeLabel}</span></td>
+        <td>${detail}</td>
+        <td>+${p.versoPct}%</td>
+        <td>
+          <button class="btn btn-outline btn-sm" onclick="editProduct(${p.id})">✏️</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteProduct(${p.id})">🗑️</button>
+        </td>
+      </tr>
+    `;
+  });
+}
+
+// النوافذ المنبثقة للطلبيات
+function openOrderModal() {
+  document.getElementById('orderModalTitle').innerText = "إضافة طلبية جديدة";
+  document.getElementById('ordId').value = '';
+  document.getElementById('ordClient').value = '';
+  document.getElementById('ordPhone').value = '';
+  document.getElementById('ordQty').value = 100;
+  document.getElementById('ordWidth').value = 1;
+  document.getElementById('ordHeight').value = 1;
+  document.getElementById('ordSides').value = 'recto';
+  document.getElementById('ordFinition').value = '';
+  document.getElementById('ordFinitionCost').value = 0;
+  document.getElementById('ordDiscount').value = 0;
+  document.getElementById('ordAdvance').value = 0;
+  document.getElementById('ordDueDate').value = getToday(2);
+  document.getElementById('ordStatus').value = 'wait';
+  document.getElementById('ordBatSent').checked = false;
+  document.getElementById('ordBatApproved').checked = false;
+  document.getElementById('ordBatName').value = '';
+  document.getElementById('ordNotes').value = '';
+
+  fillProductSelect();
+  onProductChange();
+  calcPrice();
+  document.getElementById('orderModal').classList.add('open');
+}
+
+function editOrder(id) {
+  const o = orders.find(x => x.id === id);
+  if (!o) return;
+  fillProductSelect();
+  document.getElementById('orderModalTitle').innerText = "تعديل الطلبية #" + o.id;
+  document.getElementById('ordId').value = o.id;
+  document.getElementById('ordClient').value = o.client;
+  document.getElementById('ordPhone').value = o.phone || '';
+  document.getElementById('ordProduct').value = o.productId;
+  document.getElementById('ordQty').value = o.qty;
+  document.getElementById('ordWidth').value = o.width || 1;
+  document.getElementById('ordHeight').value = o.height || 1;
+  document.getElementById('ordSides').value = o.sides;
+  document.getElementById('ordFinition').value = o.finition || '';
+  document.getElementById('ordFinitionCost').value = o.finitionCost || 0;
+  document.getElementById('ordDiscount').value = o.discount || 0;
+  document.getElementById('ordAdvance').value = o.advance || 0;
+  document.getElementById('ordDueDate').value = o.dueDate;
+  document.getElementById('ordStatus').value = o.status;
+  document.getElementById('ordBatSent').checked = o.batSent;
+  document.getElementById('ordBatApproved').checked = o.batApproved;
+  document.getElementById('ordBatName').value = o.batName || '';
+  document.getElementById('ordNotes').value = o.notes || '';
+
+  onProductChange();
+  calcPrice();
+  document.getElementById('orderModal').classList.add('open');
+}
+
+function saveOrder() {
+  const client = document.getElementById('ordClient').value.trim();
+  const dueDate = document.getElementById('ordDueDate').value;
+  const status = document.getElementById('ordStatus').value;
+  const batSent = document.getElementById('ordBatSent').checked;
+  const batApproved = document.getElementById('ordBatApproved').checked;
+  const batName = document.getElementById('ordBatName').value.trim();
+
+  if (!client || !dueDate) {
+    alert("يرجى إدخال اسم الزبون وموعد التسليم.");
+    return;
+  }
+
+  // قاعدة الأمان الإلزامية
+  if (status === 'print' && (!batSent || !batApproved || !batName)) {
+    alert("⛔ لا يمكن حفظ الطلبية بحالة (قيد الطباعة) إلا بعد تأكيد إرسال البون أ تيري وموافقة الزبون بالاسم!");
+    return;
+  }
+
+  const total = calcPrice();
+  const idVal = document.getElementById('ordId').value;
+  const data = {
+    id: idVal ? Number(idVal) : (orders.length ? Math.max(...orders.map(x => x.id)) + 1 : 101),
+    client,
+    phone: document.getElementById('ordPhone').value.trim(),
+    productId: Number(document.getElementById('ordProduct').value),
+    qty: Number(document.getElementById('ordQty').value),
+    width: Number(document.getElementById('ordWidth').value),
+    height: Number(document.getElementById('ordHeight').value),
+    sides: document.getElementById('ordSides').value,
+    finition: document.getElementById('ordFinition').value.trim(),
+    finitionCost: Number(document.getElementById('ordFinitionCost').value || 0),
+    discount: Number(document.getElementById('ordDiscount').value || 0),
+    advance: Number(document.getElementById('ordAdvance').value || 0),
+    total,
+    dueDate,
+    status,
+    batSent,
+    batApproved,
+    batName,
+    notes: document.getElementById('ordNotes').value.trim()
+  };
+
+  if (idVal) {
+    const idx = orders.findIndex(x => x.id === Number(idVal));
+    orders[idx] = data;
+  } else {
+    orders.unshift(data);
+  }
+
+  closeModal('orderModal');
+  saveAll();
+}
+
+function deleteOrder(id) {
+  if (confirm("هل أنت متأكد من حذف هذه الطلبية؟")) {
+    orders = orders.filter(o => o.id !== id);
+    saveAll();
+  }
+}
+
+// النوافذ المنبثقة للمنتجات
+function fillProductSelect() {
+  const sel = document.getElementById('ordProduct');
+  sel.innerHTML = products.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+}
+
+function toggleProdFields() {
+  const t = document.getElementById('prodType').value;
+  document.getElementById('fieldTiers').style.display = t === 'tiers' ? 'block' : 'none';
+  document.getElementById('fieldSqm').style.display = t === 'sqm' ? 'block' : 'none';
+  document.getElementById('fieldUnit').style.display = t === 'unit' ? 'block' : 'none';
+}
+
+function openProductModal() {
+  document.getElementById('prodId').value = '';
+  document.getElementById('prodName').value = '';
+  document.getElementById('prodType').value = 'tiers';
+  document.getElementById('prodTiers').value = '100:1500, 500:5000';
+  document.getElementById('prodSqmPrice').value = 1200;
+  document.getElementById('prodUnitPrice').value = 100;
+  document.getElementById('prodVersoPct').value = 40;
+  toggleProdFields();
+  document.getElementById('productModal').classList.add('open');
+}
+
+function editProduct(id) {
+  const p = products.find(x => x.id === id);
+  if (!p) return;
+  document.getElementById('prodId').value = p.id;
+  document.getElementById('prodName').value = p.name;
+  document.getElementById('prodType').value = p.type;
+  document.getElementById('prodTiers').value = p.tiers || '';
+  document.getElementById('prodSqmPrice').value = p.sqmPrice || 0;
+  document.getElementById('prodUnitPrice').value = p.unitPrice || 0;
+  document.getElementById('prodVersoPct').value = p.versoPct || 0;
+  toggleProdFields();
+  document.getElementById('productModal').classList.add('open');
+}
+
+function saveProduct() {
+  const name = document.getElementById('prodName').value.trim();
+  if (!name) return alert("أدخل اسم الخدمة");
+  const idVal = document.getElementById('prodId').value;
+  const data = {
+    id: idVal ? Number(idVal) : Date.now(),
+    name,
+    type: document.getElementById('prodType').value,
+    tiers: document.getElementById('prodTiers').value.trim(),
+    sqmPrice: Number(document.getElementById('prodSqmPrice').value || 0),
+    unitPrice: Number(document.getElementById('prodUnitPrice').value || 0),
+    versoPct: Number(document.getElementById('prodVersoPct').value || 0)
+  };
+  if (idVal) {
+    const idx = products.findIndex(x => x.id === Number(idVal));
+    products[idx] = data;
+  } else {
+    products.push(data);
+  }
+  closeModal('productModal');
+  saveAll();
+}
+
+function deleteProduct(id) {
+  if (confirm("حذف هذه الخدمة؟")) {
+    products = products.filter(p => p.id !== id);
+    saveAll();
+  }
+}
+
+// طباعة الدوفي / الوصل
+function printDevis(id) {
+  const o = orders.find(x => x.id === id);
+  const prod = products.find(p => p.id === o.productId);
+  const rest = Math.max(0, o.total - o.advance);
+  const area = document.getElementById('printArea');
+  area.style.display = 'block';
+  area.innerHTML = `
+    <div style="border:2px solid #000; padding:25px; border-radius:10px; max-width:700px; margin:auto;">
+      <div style="display:flex; justify-content:space-between; border-bottom:2px solid #000; padding-bottom:12px;">
+        <div>
+          <h2 style="margin:0;">${settings.shopName}</h2>
+          <p style="margin:4px 0 0;">${settings.shopInfo}</p>
+        </div>
+        <div style="text-align:left;">
+          <h3 style="margin:0;">وصل طلبية / DEVIS</h3>
+          <p style="margin:4px 0 0;">رقم: #${o.id} | التاريخ: ${getToday(0)}</p>
+        </div>
+      </div>
+      <div style="margin:18px 0;">
+        <p><strong>الزبون:</strong> ${o.client} ${o.phone ? '(' + o.phone + ')' : ''}</p>
+        <p><strong>موعد التسليم المتوقع:</strong> ${o.dueDate}</p>
+        <p><strong>حالة إذن الطبع (BAT):</strong> ${o.batApproved ? 'موافق عليه من طرف: ' + o.batName : 'في انتظار الموافقة'}</p>
+      </div>
+      <table style="width:100%; border-collapse:collapse; margin:15px 0;" border="1">
+        <tr style="background:#eee;">
+          <th style="padding:8px;">الخدمة والمواصفات</th>
+          <th style="padding:8px;">الكمية</th>
+          <th style="padding:8px;">الإجمالي</th>
+        </tr>
+        <tr>
+          <td style="padding:10px;">
+            ${prod ? prod.name : ''} (${o.sides === 'recto_verso' ? 'وجهين' : 'وجه واحد'})
+            ${prod && prod.type === 'sqm' ? `<br>المقاس: ${o.width}m × ${o.height}m` : ''}
+            ${o.finition ? `<br>التشطيب: ${o.finition}` : ''}
+          </td>
+          <td style="padding:10px; text-align:center;">${o.qty}</td>
+          <td style="padding:10px; text-align:center;"><strong>${money(o.total)}</strong></td>
+        </tr>
+      </table>
+      <div style="text-align:left; font-size:1.05rem; margin-top:15px;">
+        <p>المبلغ الإجمالي: <strong>${money(o.total)}</strong></p>
+        <p>التسبيق المدفوع: <strong>${money(o.advance)}</strong></p>
+        <p style="font-size:1.2rem;">الباقي للدفع: <strong>${money(rest)}</strong></p>
+      </div>
+      <div style="margin-top:30px; display:flex; justify-content:space-between; font-size:0.9rem;">
+        <span>توقيع المطبعة</span>
+        <span>توقيع الزبون (موافقة على التصميم والكمية)</span>
+      </div>
+    </div>
+  `;
+  window.print();
+  area.style.display = 'none';
+}
+
+// الإعدادات والنسخ الاحتياطي
+function loadSettingsForm() {
+  document.getElementById('setShopName').value = settings.shopName;
+  document.getElementById('setShopInfo').value = settings.shopInfo;
+  document.getElementById('setCurrency').value = settings.currency;
+}
+
+function saveSettings() {
+  settings.shopName = document.getElementById('setShopName').value;
+  settings.shopInfo = document.getElementById('setShopInfo').value;
+  settings.currency = document.getElementById('setCurrency').value || 'DA';
+  saveAll();
+  alert("تم حفظ الإعدادات بنجاح!");
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify({ settings, products, orders }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `printflow-backup-${getToday(0)}.json`;
+  a.click();
+}
+
+function importData(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (data.settings) settings = data.settings;
+      if (data.products) products = data.products;
+      if (data.orders) orders = data.orders;
+      saveAll();
+      alert("تم استيراد البيانات بنجاح!");
+    } catch { alert("ملف غير صالح!"); }
+  };
+  reader.readAsText(file);
+}
+
+function resetDemoData() {
+  if (confirm("هل تريد استعادة البيانات التجريبية؟")) {
+    settings = defaultSettings;
+    products = defaultProducts;
+    orders = defaultOrders;
+    saveAll();
+  }
+}
+
+function clearAllData() {
+  if (confirm("تحذير: سيتم مسح جميع الطلبيات والمنتجات! هل أنت متأكد؟")) {
+    orders = [];
+    products = [];
+    saveAll();
+  }
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+function renderAll() {
+  renderStats();
+  renderOrders();
+  renderWorkshop();
+  renderProducts();
+  loadSettingsForm();
+}
+
+renderAll();
+</script>
+ <script src="printflow-plus.js"></script>
+<script src="printflow-cloud.js"></script>
+ 
+</body>
+</html>
